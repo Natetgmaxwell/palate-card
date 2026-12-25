@@ -6,6 +6,7 @@ Speaks MCP over stdio (newline-delimited JSON-RPC 2.0). Tools:
   palate_rate_dish     add or update a dish rating in the vault Cards, then rebuild the site
   palate_add_venue     create a venue card (address + lat/lon), then rebuild
   palate_rebuild       rebuild dishes.json + the React app (dist/)
+  palate_set_rules     replace the "My rules so far" list shown on The Card
 
 Data lives in the Obsidian vault Cards folder; the site is rebuilt from it.
 """
@@ -72,6 +73,25 @@ TOOLS = [
         "description": "Rebuild dishes.json from the vault Cards and rebuild the site (dist/).",
         "inputSchema": {"type": "object", "properties": {}},
     },
+    {
+        "name": "palate_set_rules",
+        "description": "Replace the 'My rules so far' list on The Card. Pass the full list, in order.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "rules": {
+                    "type": "array",
+                    "description": "[{title, body}] — the rule headline and its explanation",
+                    "items": {
+                        "type": "object",
+                        "properties": {"title": {"type": "string"}, "body": {"type": "string"}},
+                        "required": ["title", "body"],
+                    },
+                }
+            },
+            "required": ["rules"],
+        },
+    },
 ]
 
 
@@ -129,6 +149,19 @@ def rebuild():
     out.append((r2.stdout + r2.stderr).strip()[-600:])
     if r2.returncode != 0:
         raise RuntimeError("vite build failed: " + r2.stderr.strip())
+    try:
+        subprocess.run(["git", "add", "-A"], cwd=REPO, capture_output=True)
+        r3 = subprocess.run(
+            ["git", "-c", "user.name=Nathan Maxwell", "-c", "user.email=nathan@nateterrence.net", "commit", "-qm", "palate: auto-update from TARS"],
+            cwd=REPO, capture_output=True, text=True,
+        )
+        if r3.returncode == 0:
+            subprocess.run(["git", "push", "-q", "origin", "HEAD"], cwd=REPO, capture_output=True, text=True, timeout=40)
+            out.append("git: committed + pushed")
+        else:
+            out.append("git: nothing to commit")
+    except Exception as e:
+        out.append("git: skipped (" + str(e) + ")")
     return "\n".join(out)
 
 
@@ -205,11 +238,25 @@ def tool_rebuild(args):
     return "Rebuilt.\n" + out
 
 
+def tool_set_rules(args):
+    rules = args.get("rules")
+    if not isinstance(rules, list) or not rules:
+        raise ValueError("rules must be a non-empty list of {title, body}")
+    clean = [{"title": str(r.get("title", "")).strip(), "body": str(r.get("body", "")).strip()} for r in rules if str(r.get("title", "")).strip()]
+    if not clean:
+        raise ValueError("no rule had a title")
+    path = os.path.join(APP, "public", "rules.json")
+    json.dump(clean, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    out = rebuild()
+    return f"{len(clean)} rules written to {path}. Site rebuilt.\n" + out.splitlines()[-1]
+
+
 HANDLERS = {
     "palate_list_dishes": tool_list_dishes,
     "palate_rate_dish": tool_rate_dish,
     "palate_add_venue": tool_add_venue,
     "palate_rebuild": tool_rebuild,
+    "palate_set_rules": tool_set_rules,
 }
 
 

@@ -247,8 +247,9 @@ a { color: var(--gold); }
 .rule { margin: 0 0 18px; padding: 0 0 0 18px; border-left: 2px solid var(--gold); }
 .rule b { font-size: 14.5px; font-weight: 600; letter-spacing: -.01em; }
 .rule span { display: block; font-size: 13px; color: var(--muted); margin-top: 3px; line-height: 1.55; }
+.rule .rulenum { display: inline-block; width: 28px; margin-right: 4px; color: var(--gold); font-size: 11px; font-weight: 600; letter-spacing: .06em; vertical-align: 1px; }
 
-.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 .fact { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px 18px 14px; }
 .fact strong { display: block; font-size: 34px; font-weight: 700; letter-spacing: -.04em; line-height: 1; color: var(--ink); }
 .fact span { display: block; margin-top: 6px; font-size: 10px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
@@ -256,6 +257,10 @@ a { color: var(--gold); }
 .ask { margin-top: 30px; background: var(--dark); color: var(--cream); border-radius: 18px; padding: 26px 26px 22px; }
 .ask p { margin: 0; font-size: 19px; font-weight: 600; letter-spacing: -.02em; }
 .ask small { display: block; margin-top: 7px; font-size: 11.5px; color: rgba(244, 238, 225, .62); line-height: 1.5; }
+.ask a { color: var(--gold-2); font-weight: 600; text-decoration: none; border-bottom: 1px solid rgba(200, 146, 46, .45); padding-bottom: 2px; }
+.ask a:hover { color: var(--cream); }
+.ask-links { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; margin-top: 18px; font-size: 11px; letter-spacing: .05em; }
+.linkbtn.light { color: var(--cream); }
 
 .disclaimer { margin: 20px 24px 6px; font-size: 10.5px; line-height: 1.5; color: var(--muted); opacity: .9; letter-spacing: .01em; }
 .cardwrap .disclaimer { margin: 16px 0 0; }
@@ -281,7 +286,7 @@ a { color: var(--gold); }
   .grouplabel, .empty { padding-left: 16px; padding-right: 16px; }
   .ticket { padding: 16px 16px 26px; }
   .vname { font-size: 16.5px; }
-  .facts { grid-template-columns: 1fr; }
+  .facts { grid-template-columns: repeat(2, 1fr); }
   .cardwrap { padding: 28px 18px 60px; }
   .pick { gap: 10px; }
   .disclaimer { margin: 16px 14px 4px; }

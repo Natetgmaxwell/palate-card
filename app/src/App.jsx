@@ -10,26 +10,6 @@ const FILTERS = [
 
 const SUGGESTIONS = ['sharp', 'mapo', 'dessert', 'chicken', 'breakfast', 'naan'];
 
-const HONEYSUCKLE_PICKS = [
-  { rank: '1', name: 'Fried tofu & beef mapo', desc: 'cucumber · daikon · crispy chilli oil', stars: 5 },
-  { rank: '2', name: 'Smoked beef salad', desc: 'lemongrass · sweet potato noodles · herbs · green nahm jim', stars: 5 },
-  { rank: '3', name: 'Sweet corn & potato pancakes, mojo mayo & S & P octopus', desc: 'the round golden one with the green sauce', stars: 5 },
-  { rank: '4', name: 'Korean fried chicken', desc: 'chojang · sesame · spring onion', stars: 4 },
-  { rank: '5', name: 'Duck spring roll', desc: 'tamarind chutney', stars: 3 },
-  { rank: '6', name: 'Scallop, wood ear & shiitake', desc: 'fennel · orange · honey miso vinaigrette · wakame', stars: 3 },
-  { rank: '7', name: 'Pork bánh mì dumplings', desc: 'pickles · chilli · crispy pig\'s ears', stars: 3 },
-  { rank: '8', name: 'Charcoal toast with prawn', desc: 'sesame · cucumber · tobiko', stars: 3 },
-  { rank: '+', name: 'Fried coconut & white chocolate custard', desc: 'sweet corn · miso butterscotch · cornflakes · the dessert', stars: 5 }
-];
-
-const RULES = [
-  ['Sharp cuts rich — and the more you eat, the more it matters.', 'Every five so far had an acid, herb or chilli top note cutting through something fat — green nahm jim, mojo mayo, crispy chilli oil. The threes were the rich fried ones carried by a sweet sauce. Across a banquet or a tasting menu the sharp notes reset the palate: the Pepsi sip test says a sweeter drink wins bite one, and the other one wins the can.'],
-  ['Mushrooms are conditional.', 'On a pizza or in a carbonara, yes. Otherwise leave them off. (Testing.)'],
-  ['Fish should be the least fishy thing on the plate.', 'Aromatics do the work: fat, acid, lemon, dill.'],
-  ['Sweet is fine when something pulls it back.', 'A bitter apple under the caramel. The sweetness shouldn\'t be what\'s for dinner.'],
-  ['Breakfast is savoury.', 'It\'s about the protein in the morning. A sweet crêpe isn\'t it.']
-];
-
 function starsStr(n) {
   return '★'.repeat(n) + '☆'.repeat(5 - n);
 }
@@ -152,6 +132,7 @@ export default function App() {
   const [userPos, setUserPos] = useState(null);
   const [copied, setCopied] = useState(false);
   const [openVenue, setOpenVenue] = useState(null);
+  const [rules, setRules] = useState([]);
 
   const inputRef = useRef(null);
   const mapEl = useRef(null);
@@ -163,7 +144,10 @@ export default function App() {
   /* data — one file. Places are derived from the dishes, no venue stats. */
   useEffect(() => {
     let alive = true;
-    fetch('./dishes.json').then(r => r.json()).then(d => { if (alive) setDishes(d); }).catch(() => {});
+    Promise.all([
+      fetch('./dishes.json').then(r => r.ok ? r.json() : []),
+      fetch('./rules.json').then(r => r.ok ? r.json() : [])
+    ]).then(([d, r]) => { if (!alive) return; setDishes(d); setRules(r); }).catch(() => {});
     return () => { alive = false; };
   }, []);
 
@@ -334,6 +318,8 @@ export default function App() {
   const ratedDishes = dishes.filter(d => !d.unrated).length;
   const ratedPlaces = venues.filter(v => v.n > 0).length;
   const fives = dishes.filter(d => d.stars === 5).length;
+  const fourPlus = dishes.filter(d => d.stars >= 4).length;
+  const fiveDishes = dishes.filter(d => d.stars === 5).sort((a, b) => (a.venue || '').localeCompare(b.venue || '') || a.name.localeCompare(b.name));
 
   return (
     <div className="app">
@@ -480,47 +466,49 @@ export default function App() {
       <section className={`view cardview ${view === 'card' ? 'on' : ''}`} aria-hidden={view !== 'card'}>
         <div className="cardwrap">
           <div className="card-bar">
-            <p className="eyebrow">Nate&rsquo;s Palate · Sunshine Coast</p>
+            <p className="eyebrow">The Card <span className="dot">·</span> Nate&rsquo;s Palate <span className="dot">·</span> Sunshine Coast</p>
             <button className="btn small" onClick={copyLink}>{copied ? 'Link copied' : 'Copy link'}</button>
           </div>
           <h1 className="card-h1">I judge a dish by where the flavour <em>peaks</em> — and whether it leaves room for the rest.</h1>
           <p className="lede">Not whether a flavour is there, but whether the cook put it in the right place. Sharp cuts rich. Sweet needs something bitter holding it back. A plate earns a five when the whole thing is doing something you&rsquo;d only notice if you tasted the parts separately.</p>
 
-          <hr />
-
-          <h2>If I&rsquo;m at Honeysuckle, I&rsquo;m ordering</h2>
-          <div className="picks">
-            {HONEYSUCKLE_PICKS.map(p => (
-              <div key={p.name} className="pick">
-                <span className="num">{p.rank}</span>
-                <span className="dish"><b>{p.name}</b><small>{p.desc}</small></span>
-                <span className="stars">{starsStr(p.stars)}</span>
-              </div>
-            ))}
+          <div className="facts">
+            <div className="fact"><strong>{ratedDishes}</strong><span>dishes rated</span></div>
+            <div className="fact"><strong>{ratedPlaces}</strong><span>places rated</span></div>
+            <div className="fact"><strong>{fives}</strong><span>five-star dishes</span></div>
+            <div className="fact"><strong>{fourPlus}</strong><span>four-star or better</span></div>
           </div>
 
           <hr />
 
           <h2>My rules so far</h2>
-          {RULES.map(([head, body]) => (
-            <p key={head} className="rule"><b>{head}</b><span>{body}</span></p>
+          {rules.map((r, i) => (
+            <p key={r.title} className="rule"><span className="rulenum">{String(i + 1).padStart(2, '0')}</span><b>{r.title}</b><span>{r.body}</span></p>
           ))}
 
           <hr />
 
-          <div className="facts">
-            <div className="fact"><strong>{ratedDishes}</strong><span>dishes rated</span></div>
-            <div className="fact"><strong>{ratedPlaces}</strong><span>places rated</span></div>
-            <div className="fact"><strong>{fives}</strong><span>fives so far</span></div>
+          <h2>The {fives} five-star dishes — what I&rsquo;d order</h2>
+          <div className="picks">
+            {fiveDishes.map((d, i) => (
+              <div key={d.name} className="pick">
+                <span className="num">{String(i + 1).padStart(2, '0')}</span>
+                <span className="dish"><b>{d.name}</b><small>{d.venue}{d.area ? ` · ${d.area}` : ''}</small></span>
+                <span className="stars">{d.rating}</span>
+              </div>
+            ))}
           </div>
 
           <div className="ask">
-            <p>Send me the menu. I&rsquo;ll tell you what I&rsquo;d order.</p>
-            <small>Personal palate — dish ratings in plain files on my own machine, no app, no account. Yours for the asking.</small>
+            <p>Got a menu? Send it. I&rsquo;ll tell you what I&rsquo;d order.</p>
+            <small>My personal ratings of the dishes I&rsquo;ve eaten — not a crowd score, not a population experience. One palate only. My omakase for each restaurant.</small>
+            <div className="ask-links">
+              <a href="https://nateterrence.net" target="_blank" rel="noopener">More of me → nateterrence.net</a>
+              <button className="linkbtn light" onClick={() => go('explore')}>Explore the palate →</button>
+            </div>
           </div>
 
-          <p className="cardfoot">Nate&rsquo;s Palate · v0 · 25 Dec 2026 · <button className="linkbtn" onClick={() => go('explore')}>← explore the palate</button></p>
-          <p className="disclaimer">Personal ratings of the dishes I&rsquo;ve eaten — not a crowd score, not a population experience. This is my omakase for each restaurant.</p>
+          <p className="cardfoot">Nate&rsquo;s Palate · updated 25 Dec 2026 · <button className="linkbtn" onClick={() => go('explore')}>← explore the palate</button></p>
         </div>
       </section>
     </div>
