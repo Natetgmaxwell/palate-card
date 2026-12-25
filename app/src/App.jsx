@@ -516,7 +516,7 @@ export default function App() {
             <button className="btn small" onClick={copyLink}>{copied ? 'Link copied' : 'Copy link'}</button>
           </div>
 
-          <h1 className="card-h1">I judge a dish by where the flavour <em>peaks</em>.</h1>
+          <h1 className="card-h1">Sharp cuts <em>rich</em>.<span className="card-sub">My omakase of the restaurants.</span></h1>
 
           <div className="facts">
             <div className="fact"><strong>{ratedDishes}</strong><span>dishes rated</span></div>
@@ -546,10 +546,10 @@ export default function App() {
           </div>
 
           <div className="ask">
-            <p>Send me a menu. I&rsquo;ll tell you what I&rsquo;d order.</p>
+            <p>See where I&rsquo;d eat.</p>
             <div className="ask-links">
-              <a href="https://nateterrence.net" target="_blank" rel="noopener">nateterrence.net →</a>
               <button className="linkbtn light" onClick={() => go('explore')}>Explore the palate →</button>
+              <a href="https://nateterrence.net" target="_blank" rel="noopener">nateterrence.net →</a>
             </div>
           </div>
 
