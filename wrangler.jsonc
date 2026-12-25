@@ -1,0 +1,9 @@
+{
+  // The palate site: static assets built to ./dist, live at palette.nateterrence.net.
+  "name": "palate",
+  "compatibility_date": "2026-10-01",
+  "assets": { "directory": "./dist" },
+  "routes": [
+    { "pattern": "palette.nateterrence.net", "custom_domain": true }
+  ]
+}
