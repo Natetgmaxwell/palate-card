@@ -44,6 +44,8 @@ a { color: var(--gold); }
 }
 .brand { display: flex; align-items: center; gap: 10px; }
 .brand-mark { color: var(--gold-2); font-size: 15px; line-height: 1; }
+.brand { color: var(--cream); text-decoration: none; }
+.brand:hover .brand-tag { color: var(--cream); }
 .brand-name { font-size: 14px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; }
 .brand-tag { font-size: 9.5px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: var(--gold-2); }
 .tabs { margin-left: auto; display: flex; gap: 4px; }

@@ -370,11 +370,11 @@ export default function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <div className="brand">
+        <a className="brand" href="https://nateterrence.net" title="A node of nateterrence.net">
           <span className="brand-mark">✦</span>
           <span className="brand-name">Nate&rsquo;s Palate</span>
-          <span className="brand-tag">personal</span>
-        </div>
+          <span className="brand-tag">nateterrence.net ↗</span>
+        </a>
         <nav className="tabs" role="tablist" aria-label="Views">
           <button role="tab" aria-selected={view === 'explore'} className="tab" onClick={() => go('explore')}>Explore</button>
           <button role="tab" aria-selected={view === 'card'} className="tab" onClick={() => go('card')}>The Card</button>
