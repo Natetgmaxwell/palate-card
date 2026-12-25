@@ -147,6 +147,7 @@ export default function App() {
   const [copied, setCopied] = useState(false);
   const [openVenue, setOpenVenue] = useState(null);
   const [rules, setRules] = useState([]);
+  const [showMap, setShowMap] = useState(true);
 
   const inputRef = useRef(null);
   const mapEl = useRef(null);
@@ -301,8 +302,8 @@ export default function App() {
   }, [dishes, venues, view, byVenue, active]);
 
   useEffect(() => {
-    if (view === 'explore') setTimeout(() => mapRef.current && mapRef.current.invalidateSize(), 40);
-  }, [view]);
+    if (view === 'explore' && showMap) setTimeout(() => mapRef.current && mapRef.current.invalidateSize(), 40);
+  }, [view, showMap]);
 
   /* "/" focuses search */
   useEffect(() => {
@@ -418,7 +419,10 @@ export default function App() {
           </div>
 
           <div className="tools">
-            <button className="btn" onClick={locate}><PinIcon />Use my location</button>
+            <div className="tools-l">
+              <button className="btn" onClick={locate}><PinIcon />Near me</button>
+              <button className="btn map-toggle" onClick={() => setShowMap(s => !s)}>{showMap ? 'Hide map' : 'Map'}</button>
+            </div>
             <span className="count">{countText}</span>
           </div>
 
@@ -506,7 +510,7 @@ export default function App() {
             <p className="disclaimer">My personal ratings of the dishes I&rsquo;ve eaten — not a crowd score, not a population experience. One palate only. My omakase for each restaurant.</p>
           </div>
         </div>
-        <div className="mapwrap">
+        <div className={`mapwrap ${showMap ? '' : 'closed'}`}>
           <div ref={mapEl} className="map" />
         </div>
       </section>
