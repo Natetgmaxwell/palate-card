@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nate's Palate</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #14120f;
+    --raised: #1d1a15;
+    --ink: #f1eadc;
+    --ink-2: #c9c0ae;
+    --muted: #a79e8c;
+    --dim: #8f8676;
+    --faint: #6f6759;
+    --accent: #e6b84f;
+    --accent-2: #c8993c;
+    --line: rgba(241,234,220,.12);
+    --line-strong: rgba(241,234,220,.22);
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--ink); }
+  body { font-family: var(--serif); font-size: 17px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+  button { font-family: inherit; }
+  a { color: var(--accent-2); }
+
+  /* ---------- header ---------- */
+  header {
+    height: 58px; display: flex; align-items: center; gap: 18px;
+    padding: 0 22px; border-bottom: 1px solid var(--line);
+    background: var(--bg); position: relative; z-index: 1200;
+  }
+  .wordmark { display: flex; align-items: baseline; gap: 9px; font-family: var(--serif); font-size: 20px; letter-spacing: .01em; }
+  .wordmark b { font-weight: 600; }
+  .wordmark span { font-family: var(--sans); font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--accent-2); }
+  nav { margin-left: auto; display: flex; gap: 4px; font-family: var(--sans); }
+  .tab { background: none; border: 0; color: var(--muted); font-size: 13px; padding: 7px 12px; border-radius: 8px; cursor: pointer; }
+  .tab:hover { color: var(--ink); }
+  .tab[aria-selected="true"] { color: var(--accent); background: rgba(230,184,79,.09); }
+
+  /* ---------- views ---------- */
+  .view { display: none; height: calc(100dvh - 58px); }
+  .view.on { display: flex; }
+  #card.on { display: block; overflow: auto; }
+
+  /* ---------- explore: list + map ---------- */
+  #explore { flex-direction: row; }
+  #side {
+    width: 400px; max-width: 46vw; height: 100%; display: flex; flex-direction: column;
+    border-right: 1px solid var(--line); background: var(--bg);
+  }
+  .searchbox { padding: 16px 18px 10px; border-bottom: 1px solid var(--line); }
+  .searchbox .wrap { position: relative; }
+  #q {
+    width: 100%; font: inherit; font-size: 17px; padding: 11px 36px 11px 13px; border-radius: 10px;
+    background: var(--raised); border: 1px solid var(--line-strong); color: var(--ink); outline: none;
+  }
+  #q:focus { border-color: var(--accent-2); box-shadow: 0 0 0 3px rgba(230,184,79,.12); }
+  #q::placeholder { color: #7d7565; }
+  .slash {
+    position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+    font-family: var(--sans); font-size: 11px; color: var(--faint);
+    border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; pointer-events: none;
+  }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 9px; font-family: var(--sans); }
+  .chip {
+    font-size: 11.5px; padding: 4px 9px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--line-strong); background: transparent; color: var(--muted);
+  }
+  .chip:hover { border-color: var(--accent-2); color: var(--accent); }
+  .chip.on { border-color: var(--accent); color: var(--accent); background: rgba(230,184,79,.1); }
+  .tools { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+  .btn {
+    font-family: var(--sans); font-size: 12px; padding: 6px 10px; border-radius: 8px; cursor: pointer;
+    border: 1px solid rgba(230,184,79,.45); background: rgba(230,184,79,.07); color: var(--accent);
+  }
+  .btn:hover { background: rgba(230,184,79,.13); }
+  #count { font-family: var(--sans); font-size: 11.5px; color: var(--dim); }
+  #list { flex: 1; overflow: auto; padding: 4px 18px 26px; }
+
+  .venue, .hit {
+    display: block; width: 100%; text-align: left; background: none; border: 0;
+    border-top: 1px solid var(--line); padding: 12px 0 11px; cursor: pointer; color: inherit; font: inherit;
+  }
+  .venue:first-child, .hit:first-child { border-top: 0; }
+  .venue:hover .vname, .hit:hover .hname { color: var(--accent); }
+  .vhead { display: flex; align-items: baseline; gap: 10px; }
+  .vname { flex: 1; font-size: 17px; font-weight: 600; }
+  .vscore { font-family: var(--sans); font-size: 12.5px; color: var(--accent); white-space: nowrap; }
+  .vmeta { font-family: var(--sans); font-size: 11.5px; color: var(--dim); margin-top: 3px; }
+  .vtop { font-size: 13px; color: var(--ink-2); margin-top: 5px; line-height: 1.35; }
+  .hitlabel { font-family: var(--sans); font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--dim); margin: 14px 0 2px; }
+  .hhead { display: flex; gap: 8px; align-items: baseline; }
+  .hstars { color: var(--accent); font-size: 12.5px; flex: none; letter-spacing: .05em; }
+  .hname { font-size: 15.5px; font-weight: 600; flex: 1; }
+  .hdesc { font-size: 12.5px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+  .hflav { font-family: var(--sans); font-size: 10.5px; color: var(--dim); margin-top: 3px; }
+  .empty { color: var(--dim); font-size: 14px; padding: 26px 0; }
+
+  #map { flex: 1; min-width: 0; background: var(--bg); }
+  .leaflet-tile { filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9) saturate(0.8); }
+  .leaflet-container { font-family: var(--sans); }
+  .leaflet-popup-content-wrapper { background: var(--raised); color: var(--ink); border-radius: 10px; box-shadow: 0 8px 30px rgba(0,0,0,.45); }
+  .leaflet-popup-tip { background: var(--raised); }
+  .leaflet-popup-content { margin: 12px 14px; font-size: 12.5px; line-height: 1.45; }
+  .leaflet-popup-content b { color: var(--accent); }
+  .leaflet-container a { color: var(--accent); }
+  .pop-dish { margin: 3px 0; }
+  .leaflet-bar a { background: var(--raised); color: var(--ink); border-color: var(--line); }
+  .pin {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: var(--bg); border: 2px solid var(--accent); color: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--sans); font-size: 12px; font-weight: 700;
+    box-shadow: 0 2px 12px rgba(0,0,0,.55);
+  }
+  .pin.small { width: 34px; height: 34px; font-size: 11px; border-color: var(--dim); color: var(--muted); }
+  .pin.dot { border-style: dashed; }
+
+  /* ---------- card view ---------- */
+  .cardwrap { max-width: 720px; margin: 0 auto; padding: 46px 26px 70px; }
+  .kicker { font-family: var(--sans); font-size: 10.5px; letter-spacing: .22em; text-transform: uppercase; color: var(--accent-2); margin: 0 0 18px; }
+  .cardwrap h1 { font-size: clamp(30px, 5.2vw, 46px); line-height: 1.1; font-weight: 500; margin: 0 0 18px; letter-spacing: -.01em; }
+  .cardwrap h1 em { color: var(--accent); font-style: italic; }
+  .lede { font-size: 18px; color: var(--ink-2); margin: 0 0 28px; max-width: 34em; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 32px 0; }
+  .cardwrap h2 { font-family: var(--sans); font-size: 11px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--dim); margin: 0 0 12px; }
+  .pick { display: flex; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+  .pick:last-child { border-bottom: 0; }
+  .num { flex: none; width: 22px; font-size: 13px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .dish { flex: 1; }
+  .dish b { font-weight: 600; }
+  .dish small { display: block; color: var(--muted); font-size: 13px; font-family: var(--sans); line-height: 1.35; margin-top: 2px; }
+  .stars { flex: none; color: var(--accent); letter-spacing: .08em; font-size: 13.5px; white-space: nowrap; }
+  .rule { margin: 0 0 15px; padding-left: 15px; border-left: 2px solid var(--accent-2); }
+  .rule b { font-weight: 600; }
+  .rule span { display: block; color: var(--muted); font-size: 14.5px; }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .fact { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .fact strong { display: block; font-size: 24px; font-weight: 500; color: var(--ink); }
+  .fact span { font-family: var(--sans); font-size: 10.5px; color: var(--dim); letter-spacing: .08em; text-transform: uppercase; }
+  .ask { margin-top: 32px; border: 1px solid rgba(230,184,79,.4); border-radius: 12px; padding: 20px 20px 18px; background: rgba(230,184,79,.06); }
+  .ask p { margin: 0; font-size: 17px; }
+  .ask small { display: block; margin-top: 6px; color: var(--muted); font-family: var(--sans); font-size: 12.5px; }
+  .cardfoot { margin-top: 26px; color: var(--faint); font-family: var(--sans); font-size: 11.5px; letter-spacing: .03em; }
+  .backlink { font-family: var(--sans); font-size: 12px; color: var(--muted); background: none; border: 0; padding: 0; cursor: pointer; }
+  .backlink:hover { color: var(--accent); }
+
+  @media (max-width: 760px) {
+    html, body { height: auto; }
+    header { padding: 0 16px; }
+    .view { height: auto; }
+    #explore.on { flex-direction: column; }
+    #side { display: contents; }
+    .searchbox { order: 1; position: sticky; top: 0; z-index: 500; background: var(--bg); padding: 12px 16px 8px; border-bottom: 1px solid var(--line); }
+    #map { order: 2; flex: none; width: 100%; height: 42dvh; }
+    #list { order: 3; overflow: visible; padding: 2px 16px 22px; }
+    .facts { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wordmark"><b>Nate's Palate</b><span>personal</span></div>
+  <nav role="tablist" aria-label="Views">
+    <button class="tab" id="tab-explore" role="tab" aria-selected="true" data-view="explore">Explore</button>
+    <button class="tab" id="tab-card" role="tab" aria-selected="false" data-view="card">The card</button>
+  </nav>
+</header>
+
+<!-- EXPLORE -->
+<section class="view on" id="explore" role="tabpanel" aria-labelledby="tab-explore">
+  <div id="side">
+    <div class="searchbox">
+      <div class="wrap">
+        <input type="search" id="q" placeholder="sharp · mapo · dessert · chicken · Buderim …" autocomplete="off" aria-label="Search dishes and places">
+        <span class="slash">/</span>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div class="tools">
+        <button class="btn" id="locate">Use my location</button>
+        <span id="count"></span>
+      </div>
+    </div>
+    <div id="list"></div>
+  </div>
+  <div id="map"></div>
+</section>
+
+<!-- CARD -->
+<section class="view" id="card" role="tabpanel" aria-labelledby="tab-card">
+  <div class="cardwrap">
+    <p class="kicker">Nate's Palate · Sunshine Coast</p>
+    <h1>I judge a dish by where the flavour <em>peaks</em> — and whether it leaves room for the rest.</h1>
+    <p class="lede">Not whether a flavour is there, but whether the cook put it in the right place. Sharp cuts rich. Sweet needs something bitter holding it back. A plate earns a five when the whole thing is doing something you'd only notice if you tasted the parts separately.</p>
+
+    <hr>
+
+    <h2>If I'm at Honeysuckle, I'm ordering</h2>
+    <div class="pick"><span class="num">1</span><span class="dish"><b>Fried tofu &amp; beef mapo</b><small>cucumber · daikon · crispy chilli oil</small></span><span class="stars">★★★★★</span></div>
+    <div class="pick"><span class="num">2</span><span class="dish"><b>Smoked beef salad</b><small>lemongrass · sweet potato noodles · herbs · green nahm jim</small></span><span class="stars">★★★★★</span></div>
+    <div class="pick"><span class="num">3</span><span class="dish"><b>Sweet corn &amp; potato pancakes, mojo mayo &amp; S &amp; P octopus</b><small>the round golden one with the green sauce</small></span><span class="stars">★★★★★</span></div>
+    <div class="pick"><span class="num">4</span><span class="dish"><b>Korean fried chicken</b><small>chojang · sesame · spring onion</small></span><span class="stars">★★★★☆</span></div>
+    <div class="pick"><span class="num">5</span><span class="dish"><b>Duck spring roll</b><small>tamarind chutney</small></span><span class="stars">★★★☆☆</span></div>
+    <div class="pick"><span class="num">6</span><span class="dish"><b>Scallop, wood ear &amp; shiitake</b><small>fennel · orange · honey miso vinaigrette · wakame</small></span><span class="stars">★★★☆☆</span></div>
+    <div class="pick"><span class="num">7</span><span class="dish"><b>Pork bánh mì dumplings</b><small>pickles · chilli · crispy pig's ears</small></span><span class="stars">★★★☆☆</span></div>
+    <div class="pick"><span class="num">8</span><span class="dish"><b>Charcoal toast with prawn</b><small>sesame · cucumber · tobiko</small></span><span class="stars">★★★☆☆</span></div>
+    <div class="pick"><span class="num">+</span><span class="dish"><b>Fried coconut &amp; white chocolate custard</b><small>sweet corn · miso butterscotch · cornflakes · the dessert</small></span><span class="stars">★★★★★</span></div>
+
+    <hr>
+
+    <h2>The rules so far</h2>
+    <p class="rule"><b>Sharp cuts rich — and the more you eat, the more it matters.</b><span>Every five so far had an acid, herb or chilli top note cutting through something fat — green nahm jim, mojo mayo, crispy chilli oil. The threes were the rich fried ones carried by a sweet sauce. Across a banquet or a tasting menu the sharp notes reset the palate: the Pepsi sip test says a sweeter drink wins bite one, and the other one wins the can.</span></p>
+    <p class="rule"><b>Mushrooms are conditional.</b><span>On a pizza or in a carbonara, yes. Otherwise leave them off. (Testing.)</span></p>
+    <p class="rule"><b>Fish should be the least fishy thing on the plate.</b><span>Aromatics do the work: fat, acid, lemon, dill.</span></p>
+    <p class="rule"><b>Sweet is fine when something pulls it back.</b><span>A bitter apple under the caramel. The sweetness shouldn't be what's for dinner.</span></p>
+    <p class="rule"><b>Breakfast is savoury.</b><span>It's about the protein in the morning. A sweet crêpe isn't it.</span></p>
+
+    <hr>
+
+    <div class="facts">
+      <div class="fact"><strong>13</strong><span>dishes rated</span></div>
+      <div class="fact"><strong>4</strong><span>places rated</span></div>
+      <div class="fact"><strong>4</strong><span>fives so far</span></div>
+    </div>
+
+    <div class="ask">
+      <p>Send me the menu. I'll tell you what I'd order.</p>
+      <small>Personal palate — dish ratings in plain files on my own machine, no app, no account. Yours for the asking.</small>
+    </div>
+
+    <p class="cardfoot">Nate's Palate · v0 · 25 Dec 2026 · <button class="backlink" data-view="explore">← explore the palate</button></p>
+  </div>
+</section>
+
+<script>
+/* ---------------- data ---------------- */
+const venues = [
+  { name: "Honeysuckle Restaurant", area: "Buderim", lat: -26.686263, lon: 153.048789, score: "4.0", mean: 4.0, n: 9, meta: "9 dishes · 4 fives · Yumcha Banquet + dessert, 24 Dec 2026" },
+  { name: "Roti & Bao", area: "Birtinya", lat: -26.7393412, lon: 153.1169476, score: "4.0", mean: 4.0, n: 1, meta: "1 dish (small sample)" },
+  { name: "The Loose Goose", area: "Twin Waters", lat: -26.626418, lon: 153.086371, score: "4.0", mean: 4.0, n: 1, meta: "1 dish (small sample)" },
+  { name: "Crocodile Hunter Lodge", area: "Beerwah", lat: -26.8416794, lon: 152.9635256, score: "4.0", mean: 4.0, n: 1, meta: "1 dish (small sample)" }
+];
+const FILTERS = [["all","Everything"],["5","5★"],["4","4★+"],["sharp","sharp"],["rich","rich"],["fried","fried"],["dessert","dessert"],["breakfast","breakfast"],["chicken","chicken"]];
+let DISHES = [], filter = 'all', userPos = null;
+
+/* ---------------- routing ---------------- */
+function setView(view, push) {
+  const isCard = view === 'card';
+  document.getElementById('explore').classList.toggle('on', !isCard);
+  document.getElementById('card').classList.toggle('on', isCard);
+  document.getElementById('tab-explore').setAttribute('aria-selected', String(!isCard));
+  document.getElementById('tab-card').setAttribute('aria-selected', String(isCard));
+  if (push) history.replaceState(null, '', isCard ? '#card' : location.pathname + location.search);
+  if (!isCard) setTimeout(() => map.invalidateSize(), 30);
+  if (!isCard) setTimeout(() => document.getElementById('q').focus({ preventScroll: true }), 30);
+}
+document.querySelectorAll('.tab, .backlink').forEach(b => b.addEventListener('click', () => setView(b.dataset.view, true)));
+window.addEventListener('hashchange', () => setView(location.hash === '#card' ? 'card' : 'explore', false));
+
+/* ---------------- map ---------------- */
+const map = L.map('map', { zoomControl: true, attributionControl: true }).setView([-26.72, 153.03], 11);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors', maxZoom: 19 }).addTo(map);
+const markers = {};
+venues.forEach(v => {
+  const m = L.marker([v.lat, v.lon], { icon: pinIcon(v.score, v.n < 3 ? 'small' : '') }).addTo(map);
+  m.bindPopup('');
+  markers[v.name] = m;
+});
+function pinIcon(text, cls) {
+  return L.divIcon({ className: '', iconSize: [40, 40], iconAnchor: [20, 20], html: '<div class="pin ' + (cls || '') + '">' + text + '</div>' });
+}
+function haversine(la1, lo1, la2, lo2) {
+  const R = 6371, dLa = (la2 - la1) * Math.PI / 180, dLo = (lo2 - lo1) * Math.PI / 180;
+  const a = Math.sin(dLa / 2) ** 2 + Math.cos(la1 * Math.PI / 180) * Math.cos(la2 * Math.PI / 180) * Math.sin(dLo / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+/* ---------------- search ---------------- */
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function dishScore(d, tokens) {
+  const nm = d.name.toLowerCase(), ven = ((d.venue||'') + ' ' + (d.area||'')).toLowerCase(),
+        desc = (d.desc||'').toLowerCase(), notes = (d.notes||'').toLowerCase(),
+        flav = (d.flavour||[]).join(' ').toLowerCase();
+  let s = 1;
+  for (const t of tokens) {
+    let h = 0;
+    if (nm.includes(t)) h = Math.max(h, 7);
+    if (flav.includes(t)) h = Math.max(h, 4);
+    if (ven.includes(t)) h = Math.max(h, 3);
+    if (desc.includes(t)) h = Math.max(h, 2);
+    if (notes.includes(t)) h = Math.max(h, 1);
+    if (!h) return 0;
+    s += h;
+  }
+  return s + (d.stars || 0) * 0.15;
+}
+function passesFilter(d) {
+  if (filter === 'all') return true;
+  if (filter === '5') return d.stars === 5;
+  if (filter === '4') return d.stars >= 4;
+  const hay = (d.name + ' ' + (d.venue||'') + ' ' + (d.area||'') + ' ' + (d.flavour||[]).join(' ') + ' ' + (d.desc||'') + ' ' + (d.notes||'')).toLowerCase();
+  return hay.includes(filter);
+}
+function popupHtml(v, hits) {
+  const body = hits && hits.length
+    ? hits.map(h => '<div class="pop-dish">' + h.rating + ' ' + esc(h.name) + '</div>').join('')
+    : '<div>Score ' + v.score + ' · n=' + v.n + '</div>';
+  return '<b>' + esc(v.name) + '</b> · ' + esc(v.area) + body +
+    '<div style="margin-top:6px"><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + v.lat + ',' + v.lon + '">Directions →</a></div>';
+}
+function pinVenue(v, text, cls, opacity) {
+  markers[v.name].setIcon(pinIcon(text, cls));
+  markers[v.name].setOpacity(opacity);
+}
+function render() {
+  const q = document.getElementById('q').value.trim().toLowerCase();
+  const tokens = q.split(/\s+/).filter(Boolean);
+  const active = tokens.length > 0 || filter !== 'all';
+  const list = document.getElementById('list');
+  const countEl = document.getElementById('count');
+
+  if (!DISHES.length) { list.innerHTML = '<div class="empty">Loading…</div>'; return; }
+  const scored = DISHES.filter(passesFilter).map(d => ({ d, s: tokens.length ? dishScore(d, tokens) : 1 })).filter(x => x.s > 0);
+  const byVenue = {};
+  scored.forEach(({ d, s }) => { if (d.venue) (byVenue[d.venue] = byVenue[d.venue] || []).push({ d, s }); });
+  Object.values(byVenue).forEach(a => a.sort((x, y) => (y.s - x.s) || (y.d.stars - x.d.stars) || x.d.name.localeCompare(y.d.name)));
+
+  if (!active) {
+    countEl.textContent = DISHES.length + ' dishes · ' + venues.length + ' places';
+    let vs = venues.slice();
+    if (userPos) vs.sort((a, b) => haversine(userPos[0], userPos[1], a.lat, a.lon) - haversine(userPos[0], userPos[1], b.lat, b.lon));
+    else vs.sort((a, b) => b.n - a.n || b.mean - a.mean);
+    venues.forEach(v => {
+      pinVenue(v, v.score, v.n < 3 ? 'small' : '', 1);
+      markers[v.name].setPopupContent(popupHtml(v, null));
+    });
+    list.innerHTML = vs.map(v => {
+      let dist = '';
+      if (userPos) {
+        const km = haversine(userPos[0], userPos[1], v.lat, v.lon);
+        dist = ' · ' + (km < 1 ? Math.round(km * 1000) + ' m' : km.toFixed(1) + ' km');
+      }
+      const names = DISHES.filter(d => d.venue === v.name).sort((a, b) => b.stars - a.stars).slice(0, 3).map(d => d.name);
+      return '<button class="venue" data-name="' + esc(v.name) + '">' +
+        '<div class="vhead"><span class="vname">' + esc(v.name) + '</span><span class="vscore">' + v.score + ' · n=' + v.n + '</span></div>' +
+        '<div class="vmeta">' + esc(v.area) + dist + ' · ' + esc(v.meta) + '</div>' +
+        '<div class="vtop">' + names.map(esc).join(' · ') + '</div></button>';
+    }).join('');
+    bindRows('.venue', 'name');
+    return;
+  }
+
+  /* search mode */
+  const nVenues = Object.keys(byVenue).length;
+  const total = scored.filter(x => x.d.venue).length;
+  countEl.textContent = total + (total === 1 ? ' dish' : ' dishes') + ' · ' + nVenues + (nVenues === 1 ? ' place' : ' places') + (q ? ' for “' + q + '”' : '');
+  venues.forEach(v => {
+    const hits = byVenue[v.name] || [];
+    if (!hits.length) { pinVenue(v, '·', 'small dot', .22); markers[v.name].setPopupContent(popupHtml(v, null)); return; }
+    pinVenue(v, String(hits.length), '', 1);
+    markers[v.name].setPopupContent(popupHtml(v, hits.map(h => h.d)));
+  });
+  if (!total) { list.innerHTML = '<div class="empty">Nothing matched. Try “sharp”, “fried”, “chicken”, “dessert”, or a place name.</div>'; return; }
+  let html = '';
+  Object.keys(byVenue).sort((a, b) => byVenue[b].length - byVenue[a].length).forEach(vn => {
+    const v = venues.find(x => x.name === vn);
+    html += '<div class="hitlabel">' + esc(vn) + (v ? ' · ' + esc(v.area) : '') + '</div>';
+    html += byVenue[vn].map(({ d }) => {
+      const desc = d.desc || d.notes || '';
+      return '<button class="hit" data-venue="' + esc(vn) + '">' +
+        '<div class="hhead"><span class="hstars">' + d.rating + '</span><span class="hname">' + esc(d.name) + '</span></div>' +
+        (desc ? '<div class="hdesc">' + esc(desc) + '</div>' : '') +
+        ((d.flavour || []).length ? '<div class="hflav">' + d.flavour.map(esc).join(' · ') + '</div>' : '') +
+        '</button>';
+    }).join('');
+  });
+  list.innerHTML = html;
+  bindRows('.hit', 'venue');
+  if (total) fitHits(byVenue);
+}
+function bindRows(selector, attr) {
+  document.querySelectorAll('#list ' + selector).forEach(btn => btn.addEventListener('click', () => {
+    const v = venues.find(x => x.name === btn.dataset[attr]);
+    if (!v) return;
+    map.setView([v.lat, v.lon], 15, { animate: true });
+    markers[v.name].openPopup();
+  }));
+}
+let lastFit = '';
+function fitHits(byVenue) {
+  const names = Object.keys(byVenue).filter(n => byVenue[n].length).sort().join('|');
+  if (names === lastFit || !names) return;
+  lastFit = names;
+  const pts = Object.keys(byVenue).filter(n => byVenue[n].length).map(n => venues.find(v => v.name === n)).filter(Boolean).map(v => [v.lat, v.lon]);
+  if (pts.length > 1) map.fitBounds(pts, { padding: [60, 60], maxZoom: 13 });
+  else if (pts.length === 1) map.setView(pts[0], 13);
+}
+
+/* ---------------- chrome ---------------- */
+function initChips() {
+  const c = document.getElementById('chips');
+  c.innerHTML = FILTERS.map(([v, l]) => '<button class="chip' + (v === filter ? ' on' : '') + '" data-v="' + v + '">' + l + '</button>').join('');
+  c.addEventListener('click', e => {
+    const b = e.target.closest('.chip'); if (!b) return;
+    filter = b.dataset.v; lastFit = '';
+    c.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b));
+    render();
+  });
+}
+document.getElementById('q').addEventListener('input', () => { lastFit = ''; render(); });
+document.addEventListener('keydown', e => {
+  if (e.key === '/' && document.activeElement !== document.getElementById('q') && !/input|textarea/i.test(document.activeElement.tagName)) {
+    e.preventDefault(); document.getElementById('q').focus();
+  }
+});
+document.getElementById('locate').addEventListener('click', () => {
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(p => {
+    userPos = [p.coords.latitude, p.coords.longitude];
+    render();
+    L.circleMarker(userPos, { radius: 6, color: '#e6b84f', fillColor: '#e6b84f', fillOpacity: 1 }).addTo(map);
+    map.setView(userPos, 12);
+  }, () => {}, { timeout: 8000 });
+});
+initChips();
+setView(location.hash === '#card' ? 'card' : 'explore', false);
+fetch('./dishes.json').then(r => r.json()).then(d => { DISHES = d; render(); });
+</script>
+</body>
+</html>
