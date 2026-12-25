@@ -20,12 +20,19 @@ function escHtml(s) {
 
 const fold = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-function dishScore(d, tokens) {
-  const nm = fold(d.name);
-  const ven = fold((d.venue || '') + ' ' + (d.area || ''));
-  const desc = fold(d.desc);
-  const notes = fold(d.notes);
-  const flav = fold((d.flavour || []).join(' '));
+function buildDishFields(d) {
+  return {
+    nm: fold(d.name),
+    ven: fold((d.venue || '') + ' ' + (d.area || '')),
+    desc: fold(d.desc),
+    notes: fold(d.notes),
+    flav: fold((d.flavour || []).join(' ')),
+    hay: fold(d.name + ' ' + (d.venue || '') + ' ' + (d.area || '') + ' ' + (d.flavour || []).join(' ') + ' ' + (d.desc || '') + ' ' + (d.notes || ''))
+  };
+}
+
+function dishScore(d, tokens, f) {
+  const { nm, ven, desc, notes, flav } = f;
   let s = 1;
   for (const t of tokens) {
     let h = 0;
@@ -40,13 +47,12 @@ function dishScore(d, tokens) {
   return s + (d.stars || 0) * 0.15;
 }
 
-function passesFilter(d, filter) {
+function passesFilter(d, filter, f, filterFold) {
   if (filter === 'all') return true;
   if (filter === 'unrated') return !!d.unrated;
   if (filter === '5') return d.stars === 5;
   if (filter === '4') return d.stars >= 4;
-  const hay = fold(d.name + ' ' + (d.venue || '') + ' ' + (d.area || '') + ' ' + (d.flavour || []).join(' ') + ' ' + (d.desc || '') + ' ' + (d.notes || ''));
-  return hay.includes(fold(filter));
+  return f.hay.includes(filterFold);
 }
 
 function haversine(la1, lo1, la2, lo2) {
@@ -57,13 +63,21 @@ function haversine(la1, lo1, la2, lo2) {
   return 2 * R * Math.asin(Math.sqrt(a));
 }
 
+const iconCache = new Map();
+
 function pinIcon(text, cls) {
-  return L.divIcon({
-    className: '',
-    iconSize: [40, 40],
-    iconAnchor: [20, 20],
-    html: `<div class="pin ${cls || ''}">${text}</div>`
-  });
+  const key = `${text}\u0000${cls || ''}`;
+  let icon = iconCache.get(key);
+  if (!icon) {
+    icon = L.divIcon({
+      className: '',
+      iconSize: [40, 40],
+      iconAnchor: [20, 20],
+      html: `<div class="pin ${cls || ''}">${text}</div>`
+    });
+    iconCache.set(key, icon);
+  }
+  return icon;
 }
 
 function popupHtml(v, hits) {
@@ -138,6 +152,8 @@ export default function App() {
   const mapEl = useRef(null);
   const mapRef = useRef(null);
   const markers = useRef({});
+  const markerState = useRef({});
+  const markerStateVenues = useRef(null);
   const userDot = useRef(null);
   const fitKey = useRef('');
 
@@ -214,38 +230,61 @@ export default function App() {
     mapRef.current = map;
   }, [venues]);
 
+  /* folded search fields, once per data load */
+  const dishIndex = useMemo(() => {
+    const ix = new Map();
+    dishes.forEach(d => ix.set(d, buildDishFields(d)));
+    return ix;
+  }, [dishes]);
+
   /* results model */
   const { active, scored, byVenue } = useMemo(() => {
     const tk = q.trim().split(/\s+/).filter(Boolean).map(fold);
     const act = tk.length > 0 || filter !== 'all';
-    const sc = dishes.filter(d => passesFilter(d, filter)).map(d => ({ d, s: tk.length ? dishScore(d, tk) : 1 })).filter(x => x.s > 0);
+    const filterFold = fold(filter);
+    const sc = dishes.filter(d => passesFilter(d, filter, dishIndex.get(d), filterFold)).map(d => ({ d, s: tk.length ? dishScore(d, tk, dishIndex.get(d)) : 1 })).filter(x => x.s > 0);
     const bv = {};
     sc.forEach(({ d, s }) => { if (d.venue) (bv[d.venue] = bv[d.venue] || []).push({ d, s }); });
     Object.values(bv).forEach(a => a.sort((x, y) => (y.s - x.s) || (y.d.stars - x.d.stars) || x.d.name.localeCompare(y.d.name)));
     return { active: act, scored: sc, byVenue: bv };
-  }, [dishes, q, filter]);
+  }, [dishes, q, filter, dishIndex]);
 
   /* sync map pins + popups with results */
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !dishes.length || !venues.length || view !== 'explore') return;
+    if (markerStateVenues.current !== venues) {
+      markerStateVenues.current = venues;
+      markerState.current = {};
+    }
+    const cache = markerState.current;
     venues.forEach(v => {
       const m = markers.current[v.name];
       if (!m || v.lat == null) return;
       const hits = byVenue[v.name] || [];
+      let text, cls, opacity, popup;
       if (!active) {
-        m.setIcon(pinIcon(v.n ? v.best : '—', v.best === 5 ? '' : 'small'));
-        m.setOpacity(1);
-        m.setPopupContent(popupHtml(v, null));
+        text = v.n ? v.best : '—';
+        cls = v.best === 5 ? '' : 'small';
+        opacity = 1;
+        popup = popupHtml(v, null);
       } else if (!hits.length) {
-        m.setIcon(pinIcon('·', 'small dot'));
-        m.setOpacity(0.35);
-        m.setPopupContent(popupHtml(v, null));
+        text = '·';
+        cls = 'small dot';
+        opacity = 0.35;
+        popup = popupHtml(v, null);
       } else {
-        m.setIcon(pinIcon(String(hits.length), ''));
-        m.setOpacity(1);
-        m.setPopupContent(popupHtml(v, hits.map(h => h.d)));
+        text = String(hits.length);
+        cls = '';
+        opacity = 1;
+        popup = popupHtml(v, hits.map(h => h.d));
       }
+      const iconKey = `${text}\u0000${cls}`;
+      let st = cache[v.name];
+      if (!st) st = cache[v.name] = { iconKey: null, opacity: null, popup: null };
+      if (st.iconKey !== iconKey) { m.setIcon(pinIcon(text, cls)); st.iconKey = iconKey; }
+      if (st.opacity !== opacity) { m.setOpacity(opacity); st.opacity = opacity; }
+      if (st.popup !== popup) { m.setPopupContent(popup); st.popup = popup; }
     });
     if (active) {
       const hitVenues = venues.filter(v => (byVenue[v.name] || []).length && v.lat != null);
@@ -259,7 +298,7 @@ export default function App() {
       fitKey.current = '';
       fitHome();
     }
-  }, [dishes, venues, q, filter, view, byVenue, active]);
+  }, [dishes, venues, view, byVenue, active]);
 
   useEffect(() => {
     if (view === 'explore') setTimeout(() => mapRef.current && mapRef.current.invalidateSize(), 40);
@@ -307,9 +346,17 @@ export default function App() {
     return vs;
   }, [venues, userPos]);
 
-  const totalHits = scored.filter(x => x.d.venue).length;
-  const groupScore = (n) => Math.max.apply(null, byVenue[n].map(x => x.s));
-  const groupNames = Object.keys(byVenue).sort((a, b) => (groupScore(b) - groupScore(a)) || (byVenue[b].length - byVenue[a].length));
+  const totalHits = useMemo(() => scored.filter(x => x.d.venue).length, [scored]);
+  const groupNames = useMemo(() => {
+    const names = Object.keys(byVenue);
+    const scores = {};
+    names.forEach(n => {
+      let mx = -Infinity;
+      for (const x of byVenue[n]) if (x.s > mx) mx = x.s;
+      scores[n] = mx;
+    });
+    return names.sort((a, b) => (scores[b] - scores[a]) || (byVenue[b].length - byVenue[a].length));
+  }, [byVenue]);
 
   let countText = '';
   if (active) countText = `${totalHits} ${totalHits === 1 ? 'dish' : 'dishes'} · ${groupNames.length} ${groupNames.length === 1 ? 'place' : 'places'}${q.trim() ? ` for “${q.trim()}”` : ''}`;
