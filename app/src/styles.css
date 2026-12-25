@@ -249,7 +249,7 @@ a { color: var(--gold); }
 .rule span { display: block; font-size: 13px; color: var(--muted); margin-top: 3px; line-height: 1.55; }
 .rule .rulenum { display: inline-block; width: 28px; margin-right: 4px; color: var(--gold); font-size: 11px; font-weight: 600; letter-spacing: .06em; vertical-align: 1px; }
 
-.facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .fact { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px 18px 14px; }
 .fact strong { display: block; font-size: 34px; font-weight: 700; letter-spacing: -.04em; line-height: 1; color: var(--ink); }
 .fact span { display: block; margin-top: 6px; font-size: 10px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
@@ -286,7 +286,9 @@ a { color: var(--gold); }
   .grouplabel, .empty { padding-left: 16px; padding-right: 16px; }
   .ticket { padding: 16px 16px 26px; }
   .vname { font-size: 16.5px; }
-  .facts { grid-template-columns: repeat(2, 1fr); }
+  .facts { grid-template-columns: repeat(3, 1fr); }
+  .fact strong { font-size: 26px; }
+  .fact { padding: 13px 12px 10px; }
   .cardwrap { padding: 28px 18px 60px; }
   .pick { gap: 10px; }
   .disclaimer { margin: 16px 14px 4px; }
@@ -297,3 +299,10 @@ a { color: var(--gold); }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+.rules { list-style: none; margin: 0; padding: 0; counter-reset: rule; }
+.rules li { position: relative; counter-increment: rule; padding: 12px 0 12px 34px; border-bottom: 1px solid var(--line); }
+.rules li:last-child { border-bottom: 0; }
+.rules li::before { content: counter(rule, decimal-leading-zero); position: absolute; left: 0; top: 13px; font-size: 11px; font-weight: 600; color: var(--gold); letter-spacing: .06em; }
+.rules li b { display: block; font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+.rules li span { display: block; margin-top: 2px; font-size: 12.5px; color: var(--muted); }

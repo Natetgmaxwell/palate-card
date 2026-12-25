@@ -318,7 +318,6 @@ export default function App() {
   const ratedDishes = dishes.filter(d => !d.unrated).length;
   const ratedPlaces = venues.filter(v => v.n > 0).length;
   const fives = dishes.filter(d => d.stars === 5).length;
-  const fourPlus = dishes.filter(d => d.stars >= 4).length;
   const fiveDishes = dishes.filter(d => d.stars === 5).sort((a, b) => (a.venue || '').localeCompare(b.venue || '') || a.name.localeCompare(b.name));
 
   return (
@@ -466,49 +465,48 @@ export default function App() {
       <section className={`view cardview ${view === 'card' ? 'on' : ''}`} aria-hidden={view !== 'card'}>
         <div className="cardwrap">
           <div className="card-bar">
-            <p className="eyebrow">The Card <span className="dot">·</span> Nate&rsquo;s Palate <span className="dot">·</span> Sunshine Coast</p>
+            <p className="eyebrow">The Card</p>
             <button className="btn small" onClick={copyLink}>{copied ? 'Link copied' : 'Copy link'}</button>
           </div>
-          <h1 className="card-h1">I judge a dish by where the flavour <em>peaks</em> — and whether it leaves room for the rest.</h1>
-          <p className="lede">Not whether a flavour is there, but whether the cook put it in the right place. Sharp cuts rich. Sweet needs something bitter holding it back. A plate earns a five when the whole thing is doing something you&rsquo;d only notice if you tasted the parts separately.</p>
+
+          <h1 className="card-h1">I judge a dish by where the flavour <em>peaks</em>.</h1>
 
           <div className="facts">
             <div className="fact"><strong>{ratedDishes}</strong><span>dishes rated</span></div>
             <div className="fact"><strong>{ratedPlaces}</strong><span>places rated</span></div>
             <div className="fact"><strong>{fives}</strong><span>five-star dishes</span></div>
-            <div className="fact"><strong>{fourPlus}</strong><span>four-star or better</span></div>
           </div>
 
           <hr />
 
           <h2>My rules so far</h2>
-          {rules.map((r, i) => (
-            <p key={r.title} className="rule"><span className="rulenum">{String(i + 1).padStart(2, '0')}</span><b>{r.title}</b><span>{r.body}</span></p>
-          ))}
+          <ol className="rules">
+            {rules.map((r) => (
+              <li key={r.title}><b>{r.title}</b>{r.body ? <span>{r.body}</span> : null}</li>
+            ))}
+          </ol>
 
           <hr />
 
-          <h2>The {fives} five-star dishes — what I&rsquo;d order</h2>
+          <h2>The {fives} five-star dishes</h2>
           <div className="picks">
             {fiveDishes.map((d, i) => (
               <div key={d.name} className="pick">
                 <span className="num">{String(i + 1).padStart(2, '0')}</span>
-                <span className="dish"><b>{d.name}</b><small>{d.venue}{d.area ? ` · ${d.area}` : ''}</small></span>
-                <span className="stars">{d.rating}</span>
+                <span className="dish"><b>{d.name}</b><small>{d.venue}</small></span>
               </div>
             ))}
           </div>
 
           <div className="ask">
-            <p>Got a menu? Send it. I&rsquo;ll tell you what I&rsquo;d order.</p>
-            <small>My personal ratings of the dishes I&rsquo;ve eaten — not a crowd score, not a population experience. One palate only. My omakase for each restaurant.</small>
+            <p>Send me a menu. I&rsquo;ll tell you what I&rsquo;d order.</p>
             <div className="ask-links">
-              <a href="https://nateterrence.net" target="_blank" rel="noopener">More of me → nateterrence.net</a>
+              <a href="https://nateterrence.net" target="_blank" rel="noopener">nateterrence.net →</a>
               <button className="linkbtn light" onClick={() => go('explore')}>Explore the palate →</button>
             </div>
           </div>
 
-          <p className="cardfoot">Nate&rsquo;s Palate · updated 25 Dec 2026 · <button className="linkbtn" onClick={() => go('explore')}>← explore the palate</button></p>
+          <p className="disclaimer">My personal ratings of the dishes I&rsquo;ve eaten — one palate, not a crowd score.</p>
         </div>
       </section>
     </div>
