@@ -1,0 +1,42 @@
+/* Self-hosted, subsetted Maple Mono. Regenerate with `python3 scripts/subset-fonts.py`.
+   Only the 5 faces the UI actually uses; woff2 only, no woff fallback. */
+
+@font-face {
+  font-family: 'Maple Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(./fonts/maple-400.woff2) format('woff2');
+}
+
+@font-face {
+  font-family: 'Maple Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(./fonts/maple-500.woff2) format('woff2');
+}
+
+@font-face {
+  font-family: 'Maple Mono';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(./fonts/maple-600.woff2) format('woff2');
+}
+
+@font-face {
+  font-family: 'Maple Mono';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(./fonts/maple-700.woff2) format('woff2');
+}
+
+@font-face {
+  font-family: 'Maple Mono';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url(./fonts/maple-400-italic.woff2) format('woff2');
+}
