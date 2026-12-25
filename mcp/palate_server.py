@@ -162,6 +162,11 @@ def rebuild():
             out.append("git: nothing to commit")
     except Exception as e:
         out.append("git: skipped (" + str(e) + ")")
+    try:
+        r4 = subprocess.run(["npx", "--yes", "wrangler", "deploy"], cwd=REPO, capture_output=True, text=True, timeout=180)
+        out.append("deploy: palette.nateterrence.net updated" if r4.returncode == 0 else "deploy failed: " + (r4.stderr or r4.stdout)[-200:])
+    except Exception as e:
+        out.append("deploy skipped: " + str(e))
     return "\n".join(out)
 
 

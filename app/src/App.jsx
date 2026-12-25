@@ -516,7 +516,7 @@ export default function App() {
             <button className="btn small" onClick={copyLink}>{copied ? 'Link copied' : 'Copy link'}</button>
           </div>
 
-          <h1 className="card-h1">My omakase of the <em>restaurants</em>.<span className="card-sub">Omakase — &ldquo;I&rsquo;ll leave it to you.&rdquo; No menu; the chef decides. These are my picks.</span></h1>
+          <h1 className="card-h1">My omakase of the <em>restaurants</em>.<span className="card-sub">Omakase — chef&rsquo;s choice in Japanese. These dishes are my picks for great food.</span></h1>
 
           <div className="facts">
             <div className="fact"><strong>{ratedDishes}</strong><span>dishes rated</span></div>
