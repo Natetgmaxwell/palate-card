@@ -501,7 +501,7 @@ export default function App() {
 
           <hr />
 
-          <h2>The rules so far</h2>
+          <h2>My rules so far</h2>
           {RULES.map(([head, body]) => (
             <p key={head} className="rule"><b>{head}</b><span>{body}</span></p>
           ))}
